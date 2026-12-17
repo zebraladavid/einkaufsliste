@@ -1,10 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { BASE_PATH } from "@/lib/base-path";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Einkaufsliste",
   description: "Einkaufsliste mit Alexa-Anbindung und Laufweg-Sortierung",
+  icons: {
+    icon: `${BASE_PATH}/icon-192.png`,
+    apple: `${BASE_PATH}/apple-touch-icon.png`,
+  },
   appleWebApp: { capable: true, title: "Einkauf", statusBarStyle: "default" },
 };
 

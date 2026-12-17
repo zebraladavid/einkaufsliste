@@ -1,0 +1,6 @@
+# Minimale Konfiguration für die Supabase CLI (nur Edge Functions).
+project_id = "einkaufsliste"
+
+[functions.alexa-webhook]
+# Alexa schickt kein Supabase-JWT – die Function prüft stattdessen ALEXA_WEBHOOK_SECRET.
+verify_jwt = false

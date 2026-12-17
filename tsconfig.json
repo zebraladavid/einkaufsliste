@@ -15,6 +15,7 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "incremental": true,
     "plugins": [
@@ -37,6 +38,8 @@
   ],
   "exclude": [
     "node_modules",
-    "alexa-skill"
+    "alexa-skill",
+    "out",
+    "supabase/functions/alexa-webhook"
   ]
 }

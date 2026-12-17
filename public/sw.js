@@ -1,8 +1,9 @@
-// Minimaler Service Worker: App-Shell offline verfügbar, Daten immer live.
-const CACHE = "einkauf-v1";
+// Minimaler Service Worker: App-Shell offline verfügbar, Daten immer live von Supabase.
+const CACHE = "einkauf-v2";
+const ROOT = new URL("./", self.registration.scope).pathname; // z. B. "/einkaufsliste/"
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/"])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([ROOT])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -16,9 +17,10 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  // Nur eigene GET-Requests; Supabase (andere Domain) läuft nie über den Cache.
+  if (req.method !== "GET" || url.origin !== self.location.origin) return;
 
-  // Network-first, Fallback Cache (für Offline-Start im Laden mit schlechtem Empfang)
+  // Network-first, Fallback Cache (Offline-Start im Laden mit schlechtem Empfang)
   e.respondWith(
     fetch(req)
       .then((res) => {
@@ -28,6 +30,6 @@ self.addEventListener("fetch", (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((r) => r || caches.match("/")))
+      .catch(() => caches.match(req).then((r) => r || caches.match(ROOT)))
   );
 });

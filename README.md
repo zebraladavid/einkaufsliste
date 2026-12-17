@@ -5,14 +5,16 @@ nach Läden (Lidl, E-Center, dm …) trennt und innerhalb jedes Ladens nach eure
 persönlichen Laufweg sortiert. Echtzeit-Sync zwischen Alexa, deinem Handy und dem
 Handy deines Partners / deiner Partnerin.
 
+**Komplett kostenlos:** App auf **GitHub Pages**, Daten + Alexa-Webhook bei **Supabase** (Free-Tarif).
+
 ```
-Alexa ──"Milch, Klopapier und Bananen"──▶ Alexa-Skill (Lambda)
-                                             │ POST /api/alexa-webhook (Bearer-Secret)
+Alexa ──"Milch, Klopapier und Bananen"──▶ Alexa-Skill (Alexa-Hosted, gratis)
+                                             │ POST + Bearer-Token
                                              ▼
-                                    Next.js API (Vercel) ── Parser + Wörterbuch
-                                             │ service_role
+                              Supabase Edge Function  alexa-webhook
+                                             │ Parser + Wörterbuch
                                              ▼
-                                    Supabase Postgres ──Realtime──▶ PWA auf beiden Handys
+                                    Supabase Postgres ──Realtime──▶ PWA (GitHub Pages) auf beiden Handys
 ```
 
 ## Funktionen
@@ -39,56 +41,78 @@ Alexa ──"Milch, Klopapier und Bananen"──▶ Alexa-Skill (Lambda)
 ## Projektstruktur
 
 ```
-supabase/schema.sql             Tabellen, Trigger, RLS, Realtime
-supabase/seed.sql               Lidl, E-Center, dm + Laufwege + Start-Wörterbuch
-src/lib/parse.ts                Splitten, Normalisieren, Präfix-Erkennung (rein, getestet)
-src/lib/resolve.ts              Zuordnung über Wörterbuch + Alexa-Antwortsatz (rein, getestet)
-src/lib/ingest.ts               Text -> Datenbank (Webhook + App nutzen denselben Code)
-src/app/api/alexa-webhook/      POST-Endpunkt für den Alexa-Skill
-src/components/ShoppingApp.tsx  Hauptansicht (Tabs, Unsortiert, Laden, Alle, Im Wagen)
-src/components/Settings.tsx     Läden, Laufweg-Editor, Wörterbuch
-alexa-skill/                    Alexa-Hosted Skill (Node.js) + Interaktionsmodell de-DE
-tests/parse.test.ts             Vitest
+supabase/schema.sql                     Tabellen, Trigger, RLS, Realtime
+supabase/seed.sql                       Lidl, E-Center, dm + Laufwege + Start-Wörterbuch
+supabase/functions/_shared/             Parser, Wörterbuch-Zuordnung, Webhook-Logik (von App UND Function genutzt)
+supabase/functions/alexa-webhook/       Edge Function (Deno) für den Alexa-Skill
+src/components/ShoppingApp.tsx          Hauptansicht (Tabs, Unsortiert, Laden, Alle, Im Wagen)
+src/components/Settings.tsx             Läden, Laufweg-Editor, Wörterbuch
+.github/workflows/deploy.yml            Build + GitHub Pages (+ optional Function-Deploy)
+alexa-skill/                            Alexa-Hosted Skill (Node.js) + Interaktionsmodell de-DE
+tests/                                  Vitest (Parser + Webhook)
 ```
 
 ## Einrichtung
 
-### 1. Supabase (kostenlos)
+### 1. Supabase (Datenbank + Login)
 
-1. Projekt auf <https://supabase.com> anlegen.
+1. Projekt auf <https://supabase.com> anlegen (Region z. B. Frankfurt).
 2. **SQL Editor** → Inhalt von `supabase/schema.sql` ausführen, danach `supabase/seed.sql`.
 3. **Authentication → Users → Add user**: Accounts für dich und deinen Partner anlegen
-   (E-Mail + Passwort, „Auto Confirm“). Oder ein gemeinsamer Account.
+   (E-Mail + Passwort, „Auto Confirm User“). Oder ein gemeinsamer Account.
 4. **Authentication → Sign In / Providers → Email**: „Allow new users to sign up“ **ausschalten**.
-   Sonst könnte sich jede:r mit dem öffentlichen anon-Key registrieren und eure Liste lesen.
-5. **Project Settings → API**: URL, `anon`-Key und `service_role`-Key notieren.
+   Sonst könnte sich jede:r mit dem öffentlichen Schlüssel registrieren und eure Liste lesen.
+5. **Project Settings → API**: *Project URL*, *anon/publishable key* und die *Project-Ref*
+   (der Teil vor `.supabase.co`) notieren.
 
-### 2. Lokal starten
+### 2. GitHub Pages (die App)
+
+1. Neues Repository auf GitHub anlegen, z. B. `einkaufsliste`, **öffentlich**
+   (Pages ist im Gratis-Konto nur für öffentliche Repos verfügbar – unkritisch, im Code steckt
+   nichts Geheimes; eure Daten schützt der Login).
+2. Hochladen:
+   ```bash
+   git remote add origin https://github.com/DEIN-NAME/einkaufsliste.git
+   git push -u origin main
+   ```
+3. Im Repo **Settings → Pages → Build and deployment → Source: „GitHub Actions“**.
+4. **Settings → Secrets and variables → Actions → Tab „Variables“ → New repository variable**:
+   - `SUPABASE_URL` = Project URL
+   - `SUPABASE_ANON_KEY` = anon/publishable key
+5. **Actions**-Tab → Workflow „Deploy“ → *Run workflow* (oder einfach erneut pushen).
+   Nach ~2 Minuten läuft die App unter `https://DEIN-NAME.github.io/einkaufsliste/`.
+
+**Aufs Handy:** Adresse öffnen → einloggen →
+iPhone: Safari → Teilen → *Zum Home-Bildschirm* · Android: Chrome → ⋮ → *App installieren*.
+
+### 3. Alexa-Webhook (Supabase Edge Function)
+
+Zuerst ein langes Zufalls-Token erzeugen, z. B. `openssl rand -hex 32`.
+
+**Variante A – automatisch über GitHub (nichts installieren):**
+
+1. Access Token erstellen: <https://supabase.com/dashboard/account/tokens>
+2. Im GitHub-Repo unter *Secrets and variables → Actions*:
+   - Variable `SUPABASE_PROJECT_REF` = Project-Ref
+   - Secret `SUPABASE_ACCESS_TOKEN` = Access Token
+   - Secret `ALEXA_WEBHOOK_SECRET` = dein Zufalls-Token
+3. Workflow erneut laufen lassen → Job *deploy-function* deployt die Function und setzt das Token.
+
+**Variante B – lokal mit der Supabase CLI:**
 
 ```bash
-npm install
-cp .env.example .env.local   # Werte eintragen
-npm run dev                  # http://localhost:3000
-npm test                     # Parser-Tests
+npx supabase login
+npx supabase functions deploy alexa-webhook --project-ref DEIN-REF --no-verify-jwt
+npx supabase secrets set --project-ref DEIN-REF ALEXA_WEBHOOK_SECRET=DEIN-TOKEN
 ```
 
-### 3. Deploy auf Vercel (aus GitHub)
+URL der Function: `https://DEIN-REF.supabase.co/functions/v1/alexa-webhook`
 
-1. Repo auf GitHub pushen (`git remote add origin … && git push -u origin main`).
-2. Auf <https://vercel.com> → *Add New Project* → Repo importieren.
-3. Environment Variables setzen:
-   `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
-   `SUPABASE_SERVICE_ROLE_KEY`, `ALEXA_WEBHOOK_SECRET` (z. B. `openssl rand -hex 32`).
-4. Deploy. Auf dem Handy öffnen → *Zum Home-Bildschirm hinzufügen*.
-
-> Netlify funktioniert genauso (Next.js-Runtime). Reines GitHub Pages geht **nicht**, weil der
-> Webhook eine Server-Funktion braucht.
-
-### 4. Webhook testen
+Testen:
 
 ```bash
-curl -X POST https://DEINE-APP.vercel.app/api/alexa-webhook \
-  -H "Authorization: Bearer $ALEXA_WEBHOOK_SECRET" \
+curl -X POST https://DEIN-REF.supabase.co/functions/v1/alexa-webhook \
+  -H "Authorization: Bearer DEIN-TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"text":"Milch, Klopapier und Bananen und dm Zahnpasta"}'
 ```
@@ -103,7 +127,7 @@ Antwort (Beispiel):
 
 Alternativ `{ "items": ["Milch", "dm Zahnpasta"] }`. Header `x-webhook-secret` geht auch.
 
-### 5. Alexa-Skill
+### 4. Alexa-Skill
 
 > Hinweis: Amazon hat die Listen-API für Drittanbieter abgeschaltet – die eingebaute
 > Alexa-Einkaufsliste lässt sich nicht automatisch auslesen. Deshalb der eigene Skill.
@@ -114,8 +138,8 @@ Alternativ `{ "items": ["Milch", "dm Zahnpasta"] }`. Header `x-webhook-secret` g
 2. **Build → Interaction Model → JSON Editor**: Inhalt von
    `alexa-skill/interactionModels/custom/de-DE.json` einfügen → *Save* → *Build Skill*.
 3. **Code**-Tab: `index.js` und `package.json` durch die Dateien aus `alexa-skill/lambda/` ersetzen.
-   Oben in `index.js` `WEBHOOK_URL` und `WEBHOOK_SECRET` eintragen → *Deploy*.
-   (Der Code liegt in deinem privaten Alexa-Hosted-Repo; das Secret nicht öffentlich committen.)
+   Oben in `index.js` `WEBHOOK_URL` (Function-URL) und `WEBHOOK_SECRET` (dein Token) eintragen → *Deploy*.
+   Der Code liegt in deinem privaten Alexa-Hosted-Repo – das Token **nicht** ins öffentliche GitHub-Repo committen.
 4. **Test**-Tab → *Development* aktivieren. Der Skill ist danach auf allen Echo-Geräten deines
    Amazon-Kontos verfügbar (ohne Veröffentlichung).
 
@@ -128,8 +152,22 @@ Sprechen:
 Tipp: In der Alexa-App eine **Routine** anlegen (Auslöser „Alexa, Einkauf“ → Aktion *Benutzerdefiniert*:
 „sag meine Einkaufsliste …“), wenn dir der Aufruf zu lang ist.
 
+## Lokal entwickeln
+
+```bash
+npm install
+cp .env.example .env.local   # Supabase-URL + anon key eintragen
+npm run dev                  # http://localhost:3000
+npm test                     # Parser- und Webhook-Tests
+```
+
 ## Sicherheit
 
-- Browser nutzt nur den `anon`-Key; alle Tabellen sind per RLS auf eingeloggte Nutzer beschränkt.
-- Der `service_role`-Key existiert nur serverseitig im Webhook (`server-only`).
-- Webhook prüft das Secret zeitkonstant und lehnt Secrets < 16 Zeichen ab; Text ist auf 2000 Zeichen begrenzt.
+- Die App nutzt nur den öffentlichen `anon`-Key; alle Tabellen sind per RLS auf eingeloggte Nutzer beschränkt.
+- Der `service_role`-Key existiert nur in der Edge Function (stellt Supabase automatisch bereit).
+- Die Function prüft das Token zeitkonstant, lehnt Tokens < 16 Zeichen ab und begrenzt Text auf 2000 Zeichen.
+
+## Gratis-Grenzen
+
+- Supabase pausiert Free-Projekte nach ca. einer Woche ohne Aktivität – im Dashboard mit einem Klick wieder an.
+- Offline öffnet die App sich (Service Worker), Abhaken wird aber erst mit Netz gespeichert.

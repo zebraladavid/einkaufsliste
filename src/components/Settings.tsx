@@ -19,6 +19,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { BASE_PATH } from "@/lib/base-path";
 import { supabase } from "@/lib/supabase-browser";
 import type { Category, Store } from "@/lib/types";
 import { useShoppingData } from "@/lib/useShoppingData";
@@ -138,7 +139,7 @@ export function Settings() {
         </ul>
       </section>
 
-      <button onClick={() => sb.auth.signOut().then(() => (window.location.href = "/"))}
+      <button onClick={() => sb.auth.signOut().then(() => (window.location.href = `${BASE_PATH}/`))}
         className="min-h-12 w-full rounded-xl border border-slate-300 font-semibold dark:border-slate-700">
         Abmelden
       </button>

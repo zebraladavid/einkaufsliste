@@ -1,0 +1,84 @@
+# Baut die App bei jedem Push auf main und veröffentlicht sie auf GitHub Pages.
+# Optional: deployt zusätzlich die Supabase Edge Function für Alexa.
+#
+# Einmalig im GitHub-Repo einrichten (Settings):
+#   Pages  -> Build and deployment -> Source: "GitHub Actions"
+#   Secrets and variables -> Actions -> Variables:
+#       SUPABASE_URL          https://<ref>.supabase.co
+#       SUPABASE_ANON_KEY     anon / publishable key (ist öffentlich, RLS schützt die Daten)
+#   Optional für den Function-Deploy (Secrets + Variable):
+#       Variable SUPABASE_PROJECT_REF   <ref>
+#       Secret   SUPABASE_ACCESS_TOKEN  https://supabase.com/dashboard/account/tokens
+#       Secret   ALEXA_WEBHOOK_SECRET   langes Zufalls-Token (gleich wie im Alexa-Skill)
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  deploy-pages:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  deploy-function:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      ALEXA_WEBHOOK_SECRET: ${{ secrets.ALEXA_WEBHOOK_SECRET }}
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.SUPABASE_ACCESS_TOKEN != '' && env.PROJECT_REF != ''
+      - uses: supabase/setup-cli@v1
+        if: env.SUPABASE_ACCESS_TOKEN != '' && env.PROJECT_REF != ''
+        with:
+          version: latest
+      - name: Edge Function deployen
+        if: env.SUPABASE_ACCESS_TOKEN != '' && env.PROJECT_REF != ''
+        run: |
+          supabase functions deploy alexa-webhook --project-ref "$PROJECT_REF" --no-verify-jwt
+          if [ -n "$ALEXA_WEBHOOK_SECRET" ]; then
+            supabase secrets set --project-ref "$PROJECT_REF" ALEXA_WEBHOOK_SECRET="$ALEXA_WEBHOOK_SECRET"
+          fi
+      - name: Hinweis
+        if: env.SUPABASE_ACCESS_TOKEN == '' || env.PROJECT_REF == ''
+        run: echo "SUPABASE_ACCESS_TOKEN / SUPABASE_PROJECT_REF nicht gesetzt – Function-Deploy übersprungen."

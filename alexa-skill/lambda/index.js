@@ -4,13 +4,13 @@
  *
  * Konfiguration: WEBHOOK_URL und WEBHOOK_SECRET unten eintragen
  * (Alexa-Hosted Skills haben keine Umgebungsvariablen in der Console).
- * Das Secret muss identisch mit ALEXA_WEBHOOK_SECRET in Vercel sein.
+ * Das Token muss identisch mit ALEXA_WEBHOOK_SECRET der Supabase Edge Function sein.
  */
 const Alexa = require("ask-sdk-core");
 const https = require("https");
 
-const WEBHOOK_URL = "https://DEINE-APP.vercel.app/api/alexa-webhook";
-const WEBHOOK_SECRET = "HIER-DAS-GLEICHE-SECRET-WIE-IN-VERCEL";
+const WEBHOOK_URL = "https://DEIN-PROJECT-REF.supabase.co/functions/v1/alexa-webhook";
+const WEBHOOK_SECRET = "HIER-DASSELBE-TOKEN-WIE-IN-SUPABASE";
 
 function postToWebhook(text) {
   const body = JSON.stringify({ text });

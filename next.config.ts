@@ -1,17 +1,14 @@
 import type { NextConfig } from "next";
 
+// GitHub Pages liefert ein Projekt unter https://<user>.github.io/<repo>/ aus.
+// Die GitHub Action setzt NEXT_PUBLIC_BASE_PATH automatisch (z. B. "/einkaufsliste").
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
 const nextConfig: NextConfig = {
-  async headers() {
-    return [
-      {
-        source: "/sw.js",
-        headers: [
-          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
-          { key: "Service-Worker-Allowed", value: "/" },
-        ],
-      },
-    ];
-  },
+  output: "export",
+  basePath,
+  trailingSlash: true,
+  images: { unoptimized: true },
 };
 
 export default nextConfig;

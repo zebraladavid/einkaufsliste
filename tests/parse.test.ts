@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { detectStore, normalizeTerm, parseInput, splitInput } from "../src/lib/parse";
-import { buildSpeech, resolveEntries, type MappingLite } from "../src/lib/resolve";
+import { detectStore, normalizeTerm, parseInput, splitInput } from "../supabase/functions/_shared/parse.ts";
+import { buildSpeech, resolveEntries, type MappingLite } from "../supabase/functions/_shared/resolve.ts";
 
 const stores = [
   { id: "lidl", name: "Lidl", aliases: ["lidl"] },
