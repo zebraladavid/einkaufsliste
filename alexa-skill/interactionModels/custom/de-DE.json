@@ -1,0 +1,63 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "meine einkaufsliste",
+      "intents": [
+        {
+          "name": "AddItemsIntent",
+          "slots": [
+            {
+              "name": "Artikel",
+              "type": "AMAZON.SearchQuery",
+              "samples": ["{Artikel}"]
+            }
+          ],
+          "samples": [
+            "füge {Artikel} hinzu",
+            "{Artikel} hinzufügen",
+            "setze {Artikel} auf die liste",
+            "setz {Artikel} auf die liste",
+            "schreib {Artikel} auf",
+            "schreibe {Artikel} auf die liste",
+            "pack {Artikel} auf die liste",
+            "wir brauchen {Artikel}",
+            "ich brauche {Artikel}",
+            "kaufe {Artikel}",
+            "notiere {Artikel}"
+          ]
+        },
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] }
+      ],
+      "types": []
+    },
+    "dialog": {
+      "intents": [
+        {
+          "name": "AddItemsIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "Artikel",
+              "type": "AMAZON.SearchQuery",
+              "elicitationRequired": true,
+              "confirmationRequired": false,
+              "prompts": { "elicitation": "Elicit.Slot.Artikel" }
+            }
+          ]
+        }
+      ],
+      "delegationStrategy": "SKILL_RESPONSE"
+    },
+    "prompts": [
+      {
+        "id": "Elicit.Slot.Artikel",
+        "variations": [{ "type": "PlainText", "value": "Was soll auf die Liste?" }]
+      }
+    ]
+  }
+}
