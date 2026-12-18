@@ -40,6 +40,7 @@
     "node_modules",
     "alexa-skill",
     "out",
-    "supabase/functions/alexa-webhook"
+    "supabase/functions/alexa-webhook",
+    "supabase/functions/alexa"
   ]
 }

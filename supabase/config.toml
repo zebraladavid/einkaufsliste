@@ -4,3 +4,7 @@ project_id = "einkaufsliste"
 [functions.alexa-webhook]
 # Alexa schickt kein Supabase-JWT – die Function prüft stattdessen ALEXA_WEBHOOK_SECRET.
 verify_jwt = false
+
+[functions.alexa]
+# Alexa signiert jede Anfrage; die Function prüft Signatur, Zeitstempel und Skill-ID selbst.
+verify_jwt = false
