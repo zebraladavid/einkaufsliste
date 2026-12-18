@@ -100,7 +100,7 @@ npx supabase functions deploy alexa --remote=DEIN-REF --no-verify-jwt --use-api
 
 **Skill anlegen:** <https://developer.amazon.com/alexa/console/ask> → **Create Skill**
 
-1. Name *Einkaufszettel*, Sprache **German (DE)**, Typ **Other → Custom**,
+1. Name *Unser Einkauf*, Sprache **German (DE)**, Typ **Other → Custom**,
    Hosting **Provision your own**, Template *Start from Scratch*.
 2. Skill-ID (`amzn1.ask.skill.…`, unter *Build → Endpoint*) bei Supabase hinterlegen –
    Dashboard *Edge Functions → Secrets* oder:
@@ -113,7 +113,7 @@ npx supabase functions deploy alexa --remote=DEIN-REF --no-verify-jwt --use-api
    *„My development endpoint is a sub-domain of a domain that has a wildcard certificate …“* → *Save*.
 4. **Build → Interaction Model → JSON Editor**: Inhalt von
    `alexa-skill/interactionModels/custom/de-DE.json` einfügen → *Save* → *Build skill*.
-5. **Test**-Tab → *Development* → „sage einkaufszettel setze käse und duschgel auf die liste“
+5. **Test**-Tab → *Development* → „sage unser einkauf setze käse und duschgel auf die liste“
    → „Okay, Käse für Lidl, Duschgel für dm.“ Der Skill läuft danach auf allen Echo-Geräten
    deines Amazon-Kontos (ohne Veröffentlichung).
 
@@ -142,15 +142,15 @@ Secrets `SUPABASE_ACCESS_TOKEN` und `ALEXA_WEBHOOK_SECRET` setzen.
 
 Sprechen:
 
-- „Alexa, sag Einkaufszettel, setze Milch, Klopapier und Bananen auf die Liste.“
-- „Alexa, sag Einkaufszettel, füge dm Zahnpasta hinzu.“
-- „Alexa, öffne Einkaufszettel.“ → „Was soll auf die Einkaufsliste?“ → „Käse bei Lidl.“
+- „Alexa, sag unser Einkauf, setze Milch, Klopapier und Bananen auf die Liste.“
+- „Alexa, sag unser Einkauf, füge dm Zahnpasta hinzu.“
+- „Alexa, öffne unser Einkauf.“ → „Was soll auf die Einkaufsliste?“ → „Käse bei Lidl.“
 
 Tipp: In der Alexa-App eine **Routine** anlegen (Auslöser „Alexa, Einkauf“ → Aktion *Benutzerdefiniert*:
-„öffne Einkaufszettel“), wenn dir der Aufruf zu lang ist.
+„öffne unser Einkauf“), wenn dir der Aufruf zu lang ist.
 
-Aufrufname bewusst **nicht** „meine Einkaufsliste“: Den Satz fängt Alexas eingebaute
-Einkaufsliste ab, bevor der Skill gefragt wird.
+Aufrufname „unser einkauf“: Amazon verlangt zwei Wörter, und Namen mit „Liste“ oder
+„Zettel“ fängt Alexas eingebaute Einkaufsliste ab, bevor der Skill gefragt wird.
 
 ## Lokal entwickeln
 
