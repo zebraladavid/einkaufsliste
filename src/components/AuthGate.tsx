@@ -32,7 +32,13 @@ function Login() {
     setBusy(true);
     setError(null);
     const { error } = await supabase().auth.signInWithPassword({ email, password });
-    if (error) setError("Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.");
+    if (error) {
+      const reason =
+        error.code === "invalid_credentials" ? "E-Mail oder Passwort falsch."
+        : error.code === "email_not_confirmed" ? "E-Mail noch nicht bestätigt (in Supabase „Auto Confirm“ setzen)."
+        : error.message;
+      setError(`Anmeldung fehlgeschlagen: ${reason}`);
+    }
     setBusy(false);
   }
 
