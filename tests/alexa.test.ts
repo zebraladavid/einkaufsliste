@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { handleAlexa, isValidCertUrl, type AlexaDeps } from "../supabase/functions/_shared/alexa.ts";
+import { certCoversAlexaHost, handleAlexa, isValidCertUrl, type AlexaDeps } from "../supabase/functions/_shared/alexa.ts";
 
 const SKILL_ID = "amzn1.ask.skill.test-1234";
 const CERT_URL = "https://s3.amazonaws.com/echo.api/echo-api-cert-12.pem";
@@ -88,6 +88,28 @@ describe("isValidCertUrl", () => {
     [null, false],
   ])("%s -> %s", (url, ok) => {
     expect(isValidCertUrl(url)).toBe(ok);
+  });
+});
+
+describe("certCoversAlexaHost (Deno-Varianten)", () => {
+  const throws = () => { throw new Error("not implemented"); };
+  it("SAN passt", () => {
+    expect(certCoversAlexaHost({ subjectAltName: "DNS:echo-api.amazon.com", subject: "" })).toBe(true);
+  });
+  it("SAN fehlt (Deno), checkHost bestätigt", () => {
+    expect(certCoversAlexaHost({ subjectAltName: undefined, subject: "", checkHost: () => "echo-api.amazon.com" })).toBe(true);
+  });
+  it("SAN wirft (Deno), Subject-CN passt", () => {
+    const cert = { subject: "CN=echo-api.amazon.com", checkHost: throws } as never;
+    Object.defineProperty(cert, "subjectAltName", { get: throws });
+    expect(certCoversAlexaHost(cert)).toBe(true);
+  });
+  it("SAN vorhanden aber fremd – CN rettet nicht", () => {
+    expect(certCoversAlexaHost({ subjectAltName: "DNS:evil.com", subject: "CN=echo-api.amazon.com" })).toBe(false);
+  });
+  it("nichts passt", () => {
+    expect(certCoversAlexaHost({ subjectAltName: undefined, subject: "CN=evil.com\nO=Amazon" })).toBe(false);
+    expect(certCoversAlexaHost({ subjectAltName: undefined, subject: "CN=echo-api.amazon.com.evil.com" })).toBe(false);
   });
 });
 

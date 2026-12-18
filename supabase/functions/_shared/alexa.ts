@@ -76,6 +76,45 @@ function firstCertificate(pemChain: string): X509Certificate {
   return new X509Certificate(m[0]);
 }
 
+const ALEXA_HOST = "echo-api.amazon.com";
+
+function safe<T>(fn: () => T): T | undefined {
+  try {
+    return fn();
+  } catch {
+    return undefined;
+  }
+}
+
+type CertLike = Pick<X509Certificate, "subjectAltName" | "subject"> & {
+  checkHost?: (name: string) => string | undefined;
+};
+
+/**
+ * Ist das Zertifikat für echo-api.amazon.com ausgestellt?
+ * Deno (Supabase) liefert subjectAltName nicht immer – daher mehrere Wege:
+ * 1. subjectAltName enthält DNS:echo-api.amazon.com
+ * 2. checkHost("echo-api.amazon.com") bestätigt den Namen
+ * 3. Notfalls: Subject-CN ist exakt echo-api.amazon.com
+ * (Vertrauensanker bleibt die erzwungene Herkunft s3.amazonaws.com/echo.api/.)
+ */
+export function certCoversAlexaHost(cert: CertLike): boolean {
+  const san = safe(() => cert.subjectAltName);
+  if (typeof san === "string" && san.split(/,\s*/).includes(`DNS:${ALEXA_HOST}`)) return true;
+
+  const host = safe(() => cert.checkHost?.(ALEXA_HOST));
+  if (host === ALEXA_HOST) return true;
+
+  // Nur wenn kein SAN lesbar war – sonst entscheidet der SAN
+  if (typeof san !== "string" || san === "") {
+    const subject = safe(() => cert.subject);
+    if (typeof subject === "string" && subject.split(/\n|,\s*/).some((p) => p.trim() === `CN=${ALEXA_HOST}`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function verifyAlexaRequest(
   headers: Headers,
   rawBody: Uint8Array,
@@ -104,9 +143,10 @@ export async function verifyAlexaRequest(
   const validFrom = Date.parse(cert.validFrom);
   const validTo = Date.parse(cert.validTo);
   if (!(now >= validFrom && now <= validTo)) throw new VerificationError("Zertifikat abgelaufen");
-  const sans = (cert.subjectAltName ?? "").split(/,\s*/);
-  if (!sans.includes("DNS:echo-api.amazon.com")) {
-    throw new VerificationError("Zertifikat nicht für echo-api.amazon.com");
+  if (!certCoversAlexaHost(cert)) {
+    throw new VerificationError(
+      `Zertifikat nicht für echo-api.amazon.com (SAN=${safe(() => cert.subjectAltName)}, subject=${safe(() => cert.subject)})`
+    );
   }
 
   // 3. Signatur
