@@ -127,6 +127,15 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
+-- API-Rechte ausdrücklich vergeben (neue Supabase-Projekte geben neue
+-- Tabellen nicht mehr automatisch frei). anon bekommt bewusst nichts.
+-- ---------------------------------------------------------------------
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete
+  on public.stores, public.categories, public.item_mappings, public.items
+  to authenticated, service_role;
+
+-- ---------------------------------------------------------------------
 -- Realtime aktivieren
 -- ---------------------------------------------------------------------
 do $$
