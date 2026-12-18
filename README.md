@@ -8,10 +8,10 @@ Handy deines Partners / deiner Partnerin.
 **Komplett kostenlos:** App auf **GitHub Pages**, Daten + Alexa-Webhook bei **Supabase** (Free-Tarif).
 
 ```
-Alexa ──"Milch, Klopapier und Bananen"──▶ Alexa-Skill (Alexa-Hosted, gratis)
-                                             │ POST + Bearer-Token
+Alexa ──"Milch, Klopapier und Bananen"──▶ Alexa-Skill (Custom, Endpoint HTTPS)
+                                             │ von Amazon signierte Anfrage
                                              ▼
-                              Supabase Edge Function  alexa-webhook
+                              Supabase Edge Function  alexa
                                              │ Parser + Wörterbuch
                                              ▼
                                     Supabase Postgres ──Realtime──▶ PWA (GitHub Pages) auf beiden Handys
@@ -44,12 +44,13 @@ Alexa ──"Milch, Klopapier und Bananen"──▶ Alexa-Skill (Alexa-Hosted, g
 supabase/schema.sql                     Tabellen, Trigger, RLS, Realtime
 supabase/seed.sql                       Lidl, E-Center, dm + Laufwege + Start-Wörterbuch
 supabase/functions/_shared/             Parser, Wörterbuch-Zuordnung, Webhook-Logik (von App UND Function genutzt)
-supabase/functions/alexa-webhook/       Edge Function (Deno) für den Alexa-Skill
+supabase/functions/alexa/               Edge Function: HTTPS-Endpoint des Alexa-Skills (prüft Amazon-Signatur)
+supabase/functions/alexa-webhook/       Edge Function: einfacher Webhook mit Token (curl, Kurzbefehle, Alexa-hosted)
 src/components/ShoppingApp.tsx          Hauptansicht (Tabs, Unsortiert, Laden, Alle, Im Wagen)
 src/components/Settings.tsx             Läden, Laufweg-Editor, Wörterbuch
 .github/workflows/deploy.yml            Build + GitHub Pages (+ optional Function-Deploy)
-alexa-skill/                            Alexa-Hosted Skill (Node.js) + Interaktionsmodell de-DE
-tests/                                  Vitest (Parser + Webhook)
+alexa-skill/                            Interaktionsmodell de-DE (+ optional Alexa-hosted Code)
+tests/                                  Vitest (Parser, Webhook, Alexa-Signaturprüfung)
 ```
 
 ## Einrichtung
@@ -85,63 +86,59 @@ tests/                                  Vitest (Parser + Webhook)
 **Aufs Handy:** Adresse öffnen → einloggen →
 iPhone: Safari → Teilen → *Zum Home-Bildschirm* · Android: Chrome → ⋮ → *App installieren*.
 
-### 3. Alexa-Webhook (Supabase Edge Function)
-
-Zuerst ein langes Zufalls-Token erzeugen, z. B. `openssl rand -hex 32`.
-
-**Variante A – automatisch über GitHub (nichts installieren):**
-
-1. Access Token erstellen: <https://supabase.com/dashboard/account/tokens>
-2. Im GitHub-Repo unter *Secrets and variables → Actions*:
-   - Variable `SUPABASE_PROJECT_REF` = Project-Ref
-   - Secret `SUPABASE_ACCESS_TOKEN` = Access Token
-   - Secret `ALEXA_WEBHOOK_SECRET` = dein Zufalls-Token
-3. Workflow erneut laufen lassen → Job *deploy-function* deployt die Function und setzt das Token.
-
-**Variante B – lokal mit der Supabase CLI:**
-
-```bash
-npx supabase login
-npx supabase functions deploy alexa-webhook --project-ref DEIN-REF --no-verify-jwt
-npx supabase secrets set --project-ref DEIN-REF ALEXA_WEBHOOK_SECRET=DEIN-TOKEN
-```
-
-URL der Function: `https://DEIN-REF.supabase.co/functions/v1/alexa-webhook`
-
-Testen:
-
-```bash
-curl -X POST https://DEIN-REF.supabase.co/functions/v1/alexa-webhook \
-  -H "Authorization: Bearer DEIN-TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"text":"Milch, Klopapier und Bananen und dm Zahnpasta"}'
-```
-
-Antwort (Beispiel):
-
-```json
-{ "ok": true,
-  "speech": "Okay, Milch und Bananen für Lidl, Klopapier und Zahnpasta für dm.",
-  "added": [ … ], "duplicates": [], "unsorted": 0 }
-```
-
-Alternativ `{ "items": ["Milch", "dm Zahnpasta"] }`. Header `x-webhook-secret` geht auch.
-
-### 4. Alexa-Skill
+### 3. Alexa-Skill (ohne AWS, Endpoint = Supabase Function)
 
 > Hinweis: Amazon hat die Listen-API für Drittanbieter abgeschaltet – die eingebaute
 > Alexa-Einkaufsliste lässt sich nicht automatisch auslesen. Deshalb der eigene Skill.
 
-1. <https://developer.amazon.com/alexa/console/ask> → **Create Skill**
-   - Name: *Meine Einkaufsliste*, Sprache **Deutsch (DE)**
-   - Modell: **Custom**, Hosting: **Alexa-hosted (Node.js)**, Template: *Start from Scratch*.
-2. **Build → Interaction Model → JSON Editor**: Inhalt von
-   `alexa-skill/interactionModels/custom/de-DE.json` einfügen → *Save* → *Build Skill*.
-3. **Code**-Tab: `index.js` und `package.json` durch die Dateien aus `alexa-skill/lambda/` ersetzen.
-   Oben in `index.js` `WEBHOOK_URL` (Function-URL) und `WEBHOOK_SECRET` (dein Token) eintragen → *Deploy*.
-   Der Code liegt in deinem privaten Alexa-Hosted-Repo – das Token **nicht** ins öffentliche GitHub-Repo committen.
-4. **Test**-Tab → *Development* aktivieren. Der Skill ist danach auf allen Echo-Geräten deines
-   Amazon-Kontos verfügbar (ohne Veröffentlichung).
+**Function deployen** (einmalig, Supabase CLI):
+
+```bash
+npx supabase login
+npx supabase functions deploy alexa --remote=DEIN-REF --no-verify-jwt --use-api
+```
+
+**Skill anlegen:** <https://developer.amazon.com/alexa/console/ask> → **Create Skill**
+
+1. Name *Meine Einkaufsliste*, Sprache **German (DE)**, Typ **Other → Custom**,
+   Hosting **Provision your own**, Template *Start from Scratch*.
+2. Skill-ID (`amzn1.ask.skill.…`, unter *Build → Endpoint*) bei Supabase hinterlegen –
+   Dashboard *Edge Functions → Secrets* oder:
+   ```bash
+   npx supabase secrets set --remote=DEIN-REF ALEXA_SKILL_ID=amzn1.ask.skill.…
+   ```
+   Ohne Skill-ID lehnt die Function jede Anfrage ab.
+3. **Build → Endpoint**: *HTTPS*, Default Region
+   `https://DEIN-REF.supabase.co/functions/v1/alexa`, Zertifikat:
+   *„My development endpoint is a sub-domain of a domain that has a wildcard certificate …“* → *Save*.
+4. **Build → Interaction Model → JSON Editor**: Inhalt von
+   `alexa-skill/interactionModels/custom/de-DE.json` einfügen → *Save* → *Build skill*.
+5. **Test**-Tab → *Development* → „sage meine einkaufsliste setze käse und duschgel auf die liste“
+   → „Okay, Käse für Lidl, Duschgel für dm.“ Der Skill läuft danach auf allen Echo-Geräten
+   deines Amazon-Kontos (ohne Veröffentlichung).
+
+Die Function prüft jede Anfrage wie von Amazon gefordert: Zertifikats-URL
+(`s3.amazonaws.com/echo.api/`), Zertifikat für `echo-api.amazon.com`, Signatur über den Body,
+Zeitstempel (max. 150 s) und Skill-ID. Fehlschläge stehen im Dashboard unter
+*Edge Functions → alexa → Logs*.
+
+### 4. Optional: Webhook mit Token (`alexa-webhook`)
+
+Für curl, iOS-Kurzbefehle oder einen **Alexa-hosted** Skill (falls dein Konto das anbietet –
+Code in `alexa-skill/lambda/`, dort `WEBHOOK_URL` und `WEBHOOK_SECRET` eintragen).
+
+```bash
+npx supabase functions deploy alexa-webhook --remote=DEIN-REF --no-verify-jwt --use-api
+npx supabase secrets set --remote=DEIN-REF ALEXA_WEBHOOK_SECRET=$(openssl rand -hex 32)
+curl -X POST https://DEIN-REF.supabase.co/functions/v1/alexa-webhook \
+  -H "Authorization: Bearer DEIN-TOKEN" -H "Content-Type: application/json" \
+  -d '{"text":"Milch, Klopapier und Bananen und dm Zahnpasta"}'
+```
+
+Antwort z. B. `{"ok":true,"speech":"Okay, Milch und Bananen für Lidl, Klopapier und Zahnpasta für dm.", …}`.
+Alternativ `{ "items": ["Milch", "dm Zahnpasta"] }`; Header `x-webhook-secret` geht auch.
+Automatisches Deployen über GitHub Actions: Variable `SUPABASE_PROJECT_REF`,
+Secrets `SUPABASE_ACCESS_TOKEN` und `ALEXA_WEBHOOK_SECRET` setzen.
 
 Sprechen:
 
@@ -165,7 +162,8 @@ npm test                     # Parser- und Webhook-Tests
 
 - Die App nutzt nur den öffentlichen `anon`-Key; alle Tabellen sind per RLS auf eingeloggte Nutzer beschränkt.
 - Der `service_role`-Key existiert nur in der Edge Function (stellt Supabase automatisch bereit).
-- Die Function prüft das Token zeitkonstant, lehnt Tokens < 16 Zeichen ab und begrenzt Text auf 2000 Zeichen.
+- `alexa` nimmt nur von Amazon signierte Anfragen deines Skills an (Signatur, Zertifikat, Zeitstempel, Skill-ID).
+- `alexa-webhook` prüft das Token zeitkonstant, lehnt Tokens < 16 Zeichen ab und begrenzt Text auf 2000 Zeichen.
 
 ## Gratis-Grenzen
 
