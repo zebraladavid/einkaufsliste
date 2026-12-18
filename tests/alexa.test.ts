@@ -180,6 +180,11 @@ describe("handleAlexa – Dialog", () => {
     const json = await (await handleAlexa(signedRequest(alexaBody({ type: "LaunchRequest" })), deps())).json();
     expect(json.response.outputSpeech.text).toMatch(/Was soll/);
     expect(json.response.shouldEndSession).toBe(false);
+    expect(json.response.directives[0]).toMatchObject({
+      type: "Dialog.ElicitSlot",
+      slotToElicit: "Artikel",
+      updatedIntent: { name: "AddItemsIntent" },
+    });
   });
 
   it("fragt nach, wenn der Artikel-Slot leer ist", async () => {

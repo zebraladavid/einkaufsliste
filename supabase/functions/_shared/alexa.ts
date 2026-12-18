@@ -205,10 +205,23 @@ export async function handleAlexa(req: Request, deps: AlexaDeps): Promise<Respon
   const request = body.request ?? {};
   switch (request.type) {
     case "LaunchRequest":
+      // Direkt in AddItemsIntent springen und auf den Artikel warten: so reicht als
+      // Antwort "Milch und Brot" ohne "füge … hinzu" (z. B. nach einer Routine).
       return alexaResponse({
         text: "Was soll auf die Einkaufsliste?",
         reprompt: "Sag zum Beispiel: Milch, Klopapier und Bananen.",
         end: false,
+        directives: [
+          {
+            type: "Dialog.ElicitSlot",
+            slotToElicit: "Artikel",
+            updatedIntent: {
+              name: "AddItemsIntent",
+              confirmationStatus: "NONE",
+              slots: { Artikel: { name: "Artikel", confirmationStatus: "NONE" } },
+            },
+          },
+        ],
       });
 
     case "SessionEndedRequest":
