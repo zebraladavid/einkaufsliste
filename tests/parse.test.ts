@@ -110,6 +110,62 @@ describe("parseInput + resolveEntries", () => {
   });
 });
 
+describe("Trennung ohne „und“ per Wörterbuch", () => {
+  const dict: MappingLite[] = [
+    ...mappings,
+    { term: "brot", store_id: "ec", category_id: "brot" },
+    { term: "rote paprika", store_id: "lidl", category_id: "obst" },
+  ];
+  const names = (text: string) =>
+    resolveEntries(parseInput(text, stores), dict).items.map((i) => [i.name, i.store_id]);
+
+  it("trennt, wenn jedes Wort ein bekannter Artikel ist", () => {
+    expect(names("Milch Brot Käse Klopapier")).toEqual([
+      ["Milch", "lidl"],
+      ["Brot", "ec"],
+      ["Käse", "lidl"],
+      ["Klopapier", "dm"],
+    ]);
+  });
+
+  it("erkennt Plural und mehrwortige Wörterbuch-Einträge", () => {
+    expect(names("Banane rote Paprika Milch")).toEqual([
+      ["Banane", "lidl"],
+      ["Rote Paprika", "lidl"],
+      ["Milch", "lidl"],
+    ]);
+  });
+
+  it("trennt nicht, wenn ein Wort unbekannt ist", () => {
+    expect(names("Milch Schokolade")).toEqual([["Milch Schokolade", null]]);
+    expect(names("frischer Schnittlauch")).toEqual([["Frischer Schnittlauch", null]]);
+  });
+
+  it("trennt nicht, wenn der ganze Begriff selbst bekannt ist", () => {
+    expect(names("rote Paprika")).toEqual([["Rote Paprika", "lidl"]]);
+  });
+
+  it("Laden-Präfix gilt für alle getrennten Artikel", () => {
+    expect(names("dm Klopapier Milch")).toEqual([
+      ["Klopapier", "dm"],
+      ["Milch", "dm"],
+    ]);
+  });
+
+  it("Mengenangaben verhindern die Trennung nicht, bleiben aber am ersten Artikel", () => {
+    expect(names("2 Liter Milch Brot")).toEqual([
+      ["2 Liter Milch", "lidl"],
+      ["Brot", "ec"],
+    ]);
+  });
+
+  it("Doppelte nach der Trennung werden übersprungen", () => {
+    const r = resolveEntries(parseInput("Milch Brot", stores), dict, { activeTerms: ["milch"] });
+    expect(r.items.map((i) => i.name)).toEqual(["Brot"]);
+    expect(r.duplicates).toEqual(["Milch"]);
+  });
+});
+
 describe("buildSpeech", () => {
   it("fasst nach Laden zusammen", () => {
     const { items } = resolveEntries(parseInput("Milch, Klopapier und Bananen und Kerzen", stores), mappings);

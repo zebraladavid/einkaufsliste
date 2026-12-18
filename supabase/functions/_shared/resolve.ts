@@ -36,6 +36,53 @@ export function findMapping(
 }
 
 /**
+ * Gesprochene Listen kommen oft ohne "und": "Milch Brot Käse". Ist jedes Wort
+ * (bzw. jede Wortgruppe, z. B. "rote paprika") ein bekannter Artikel, wird der
+ * Eintrag aufgeteilt. Sonst bleibt er unverändert – unbekannte Mehrwort-Artikel
+ * wie "frischer Schnittlauch" werden also nie zerrissen.
+ */
+export function splitByDictionary(
+  entry: ParsedEntry,
+  byTerm: Map<string, MappingLite>
+): ParsedEntry[] {
+  const words = entry.term.split(" ").filter(Boolean);
+  if (words.length < 2 || findMapping(entry.term, byTerm)) return [entry];
+
+  // Gierig die längste bekannte Wortgruppe ab jeder Position suchen
+  const segments: [number, number][] = [];
+  for (let i = 0; i < words.length; ) {
+    let end = 0;
+    for (let j = words.length; j > i; j--) {
+      if (findMapping(words.slice(i, j).join(" "), byTerm)) {
+        end = j;
+        break;
+      }
+    }
+    if (!end) return [entry];
+    segments.push([i, end]);
+    i = end;
+  }
+  if (segments.length < 2) return [entry];
+
+  // Anzeigenamen aus den Originalwörtern (Schreibweise bleibt); Mengenangaben
+  // vor dem ersten Artikel ("2 Liter Milch Brot") bleiben am ersten Artikel.
+  const nameWords = entry.name.split(/\s+/).filter(Boolean);
+  const offset = nameWords.length - words.length;
+  const aligned =
+    offset >= 0 &&
+    words.every((w, k) => nameWords[offset + k].toLowerCase().replace(/[.,;:!?]/g, "") === w);
+
+  return segments.map(([from, to], idx) => {
+    const term = words.slice(from, to).join(" ");
+    let name = aligned
+      ? nameWords.slice(idx === 0 ? 0 : offset + from, offset + to).join(" ")
+      : term;
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+    return { ...entry, name, term };
+  });
+}
+
+/**
  * Priorität für den Laden:
  *   1. explizites Präfix/Suffix ("dm Zahnpasta")
  *   2. Wörterbuch
@@ -56,7 +103,7 @@ export function resolveEntries(
   const items: ResolvedItem[] = [];
   const duplicates: string[] = [];
 
-  for (const e of entries) {
+  for (const e of entries.flatMap((entry) => splitByDictionary(entry, byTerm))) {
     if (seen.has(e.term)) {
       duplicates.push(e.name);
       continue;
