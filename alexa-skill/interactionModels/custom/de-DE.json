@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "unser einkauf",
+      "invocationName": "brot box",
       "intents": [
         {
           "name": "AddItemsIntent",
