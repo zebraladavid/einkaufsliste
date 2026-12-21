@@ -28,7 +28,7 @@ Alexa ──"Milch, Klopapier und Bananen"──▶ Alexa-Skill (Custom, Endpoin
   Ein Präfix gilt als Hinweis auch für folgende *unbekannte* Artikel („dm Zahnpasta und Duschgel“).
 - **Splitten** an Kommas, Zeilenumbrüchen, „und“, „sowie“; Mengen/Füllwörter („noch 2 Liter Milch bitte“)
   werden für die Zuordnung ignoriert, bleiben aber im Anzeigenamen.
-- **Einkaufs-Modus:** großer Tap zum Abhaken, abgehakte Artikel wandern in „Im Wagen“ (einklappbar,
+- **Einkaufs-Modus:** Abhaken nur über den Kreis links (Tipp auf den Namen hakt nichts ab), abgehakte Artikel wandern in „Im Wagen“ (einklappbar,
   „Wagen leeren“). Über `⋯` einen Artikel *nur für diesen Einkauf* in einen anderen Laden schieben –
   danach erscheint „Dauerhaft merken“.
 - **Eingabeleiste** unten mit Autocomplete aus dem Wörterbuch. Im Laden-Tab landen unbekannte Artikel

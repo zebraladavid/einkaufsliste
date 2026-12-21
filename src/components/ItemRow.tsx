@@ -14,14 +14,16 @@ export function ItemRow({
 }) {
   return (
     <li className="animate-item-in flex items-stretch border-b border-slate-100 last:border-0 dark:border-slate-800">
+      {/* Nur die Checkbox hakt ab – ein Tipp auf den Namen soll nichts auslösen,
+          damit beim Scrollen im Laden nichts versehentlich abgehakt wird. */}
       <button
         onClick={onToggle}
-        className="flex min-h-14 flex-1 items-center gap-4 px-4 py-3 text-left active:bg-slate-100 dark:active:bg-slate-800"
+        className="flex w-14 shrink-0 items-center justify-center active:bg-slate-100 dark:active:bg-slate-800"
         aria-pressed={item.checked}
         aria-label={`${item.name} ${item.checked ? "zurück auf die Liste" : "abhaken"}`}
       >
         <span
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition ${
+          className={`flex h-7 w-7 items-center justify-center rounded-full border-2 transition ${
             item.checked
               ? "border-brand-600 bg-brand-600 text-white"
               : "border-slate-300 dark:border-slate-600"
@@ -33,6 +35,8 @@ export function ItemRow({
             </svg>
           )}
         </span>
+      </button>
+      <div className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-3 pr-2">
         <span className="min-w-0 flex-1">
           <span className={`block truncate text-[17px] ${item.checked ? "text-slate-400 line-through" : ""}`}>
             {item.name}
@@ -42,7 +46,7 @@ export function ItemRow({
         {item.source === "alexa" && !item.checked && (
           <span className="text-xs text-sky-600 dark:text-sky-400" title="Von Alexa">◉</span>
         )}
-      </button>
+      </div>
       <button
         onClick={onMore}
         className="flex w-12 items-center justify-center text-xl text-slate-400 active:bg-slate-100 dark:active:bg-slate-800"
