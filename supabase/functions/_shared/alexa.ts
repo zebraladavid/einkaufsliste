@@ -208,7 +208,7 @@ export async function handleAlexa(req: Request, deps: AlexaDeps): Promise<Respon
       // Direkt in AddItemsIntent springen und auf den Artikel warten: so reicht als
       // Antwort "Milch und Brot" ohne "füge … hinzu" (z. B. nach einer Routine).
       return alexaResponse({
-        text: "Was soll auf die Einkaufsliste?",
+        text: "Was brauchst du?",
         reprompt: "Sag zum Beispiel: Milch, Klopapier und Bananen.",
         end: false,
         directives: [
@@ -241,7 +241,7 @@ export async function handleAlexa(req: Request, deps: AlexaDeps): Promise<Respon
     const text = request.intent?.slots?.Artikel?.value?.trim();
     if (!text) {
       return alexaResponse({
-        text: "Was soll auf die Liste?",
+        text: "Was brauchst du?",
         reprompt: "Sag zum Beispiel: Milch und Bananen.",
         end: false,
         directives: [
@@ -262,7 +262,7 @@ export async function handleAlexa(req: Request, deps: AlexaDeps): Promise<Respon
   if (intent === "AMAZON.FallbackIntent") {
     return alexaResponse({
       text: "Das habe ich nicht verstanden. Sag zum Beispiel: setze Milch auf die Liste.",
-      reprompt: "Was soll auf die Liste?",
+      reprompt: "Was brauchst du?",
       end: false,
     });
   }

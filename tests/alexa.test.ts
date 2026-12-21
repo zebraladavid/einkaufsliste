@@ -178,7 +178,7 @@ describe("handleAlexa – Prüfung", () => {
 describe("handleAlexa – Dialog", () => {
   it("LaunchRequest fragt nach Artikeln und hält die Sitzung offen", async () => {
     const json = await (await handleAlexa(signedRequest(alexaBody({ type: "LaunchRequest" })), deps())).json();
-    expect(json.response.outputSpeech.text).toMatch(/Was soll/);
+    expect(json.response.outputSpeech.text).toBe("Was brauchst du?");
     expect(json.response.shouldEndSession).toBe(false);
     expect(json.response.directives[0]).toMatchObject({
       type: "Dialog.ElicitSlot",

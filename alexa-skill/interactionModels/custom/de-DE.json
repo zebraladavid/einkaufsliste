@@ -56,7 +56,7 @@
     "prompts": [
       {
         "id": "Elicit.Slot.Artikel",
-        "variations": [{ "type": "PlainText", "value": "Was soll auf die Liste?" }]
+        "variations": [{ "type": "PlainText", "value": "Was brauchst du?" }]
       }
     ]
   }

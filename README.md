@@ -144,7 +144,7 @@ Sprechen:
 
 - „Alexa, sag Brot Box, setze Milch, Klopapier und Bananen auf die Liste.“
 - „Alexa, sag Brot Box, füge dm Zahnpasta hinzu.“
-- „Alexa, öffne Brot Box.“ → „Was soll auf die Einkaufsliste?“ → „Käse bei Lidl.“
+- „Alexa, öffne Brot Box.“ → „Was brauchst du?“ → „Käse bei Lidl.“
 
 Tipp: In der Alexa-App eine **Routine** anlegen (Auslöser „Alexa, Einkauf“ → Aktion *Benutzerdefiniert*:
 „öffne Brot Box“), wenn dir der Aufruf zu lang ist.
