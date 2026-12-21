@@ -9,7 +9,8 @@ import { certCoversAlexaHost, handleAlexa, isValidCertUrl, type AlexaDeps } from
 
 const SKILL_ID = "amzn1.ask.skill.test-1234";
 const CERT_URL = "https://s3.amazonaws.com/echo.api/echo-api-cert-12.pem";
-const NOW = Date.parse("2026-12-18T12:00:00Z");
+// Aktuelle Zeit: die Testzertifikate werden ab "jetzt" gültig erzeugt
+const NOW = Date.now();
 
 let dir: string;
 let goodCert: string;
