@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ingestText, learnMapping } from "@/lib/ingest";
+import { displayName, normalizeTerm } from "@/lib/parse";
+import { findMapping } from "@/lib/resolve";
 import { supabase } from "@/lib/supabase-browser";
 import type { Category, Item, Store } from "@/lib/types";
 import { useShoppingData } from "@/lib/useShoppingData";
@@ -127,6 +129,33 @@ export function ShoppingApp() {
     const mapping = mappings.find((m) => m.term === item.term);
     const learn = !mapping || mapping.store_id === item.store_id;
     assign(item, item.store_id, categoryId, learn);
+  }
+
+  /**
+   * Artikel umbenennen (Tippfehler, Alexa hat sich verhört). Steht der neue
+   * Name im Wörterbuch, wird ein unsortierter Artikel gleich einsortiert bzw.
+   * eine fehlende Kategorie im selben Laden ergänzt.
+   */
+  async function rename(item: Item, input: string) {
+    const name = displayName(input);
+    const term = normalizeTerm(input);
+    if (!name || !term || name === item.name) return;
+
+    const mapping = findMapping(term, new Map(mappings.map((m) => [m.term, m])));
+    let storeId = item.store_id;
+    let categoryId = item.category_id;
+    if (mapping && !storeId) {
+      storeId = mapping.store_id;
+      categoryId = mapping.category_id;
+    } else if (mapping && mapping.store_id === storeId && !categoryId) {
+      categoryId = mapping.category_id;
+    }
+    const patch = { name, term: mapping?.term ?? term, store_id: storeId, category_id: categoryId };
+
+    patchItems((list) => list.map((i) => (i.id === item.id ? { ...i, ...patch } : i)));
+    await run(sb.from("items").update(patch).eq("id", item.id));
+    const moved = !item.store_id && storeId ? ` → ${storeById.get(storeId)?.name}` : "";
+    notify(`Umbenannt: ${name}${moved}`);
   }
 
   async function addText(text: string, source: "app" | "import") {
@@ -271,6 +300,7 @@ export function ShoppingApp() {
         onMove={(i, s, c) => { setSheetItem(null); moveOnce(i, s, c); }}
         onSetCategory={(i, c) => { setSheetItem(null); setCategory(i, c); }}
         onDelete={(i) => { setSheetItem(null); remove(i); }}
+        onRename={(i, n) => { setSheetItem(null); rename(i, n); }}
       />
 
       <ImportSheet open={importOpen} onClose={() => setImportOpen(false)}
@@ -430,7 +460,7 @@ function UnsortedView({
 // ================================================================== Sheets
 
 function ItemSheet({
-  item, stores, catsByStore, onClose, onMove, onSetCategory, onDelete,
+  item, stores, catsByStore, onClose, onMove, onSetCategory, onDelete, onRename,
 }: {
   item: Item | null;
   stores: Store[];
@@ -439,10 +469,16 @@ function ItemSheet({
   onMove: (i: Item, storeId: string, categoryId: string | null) => void;
   onSetCategory: (i: Item, categoryId: string | null) => void;
   onDelete: (i: Item) => void;
+  onRename: (i: Item, name: string) => void;
 }) {
   const [moveTo, setMoveTo] = useState<string | null>(null);
-  useEffect(() => setMoveTo(null), [item]);
+  const [draft, setDraft] = useState("");
+  useEffect(() => {
+    setMoveTo(null);
+    setDraft(item?.name ?? "");
+  }, [item]);
   if (!item) return null;
+  const changed = draft.trim() !== "" && draft.trim() !== item.name;
 
   const ownCats = item.store_id ? catsByStore.get(item.store_id) ?? [] : [];
   const moveCats = moveTo ? catsByStore.get(moveTo) ?? [] : [];
@@ -450,6 +486,34 @@ function ItemSheet({
   return (
     <Sheet open title={item.name} onClose={onClose}>
       <div className="space-y-6">
+        {!moveTo && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (changed) onRename(item, draft.trim());
+            }}
+          >
+            <h3 className="mb-2 text-sm font-semibold text-slate-500">Name ändern</h3>
+            <div className="flex gap-2">
+              <input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                aria-label="Neuer Name"
+                enterKeyHint="done"
+                autoCapitalize="sentences"
+                className="min-h-12 min-w-0 flex-1 rounded-xl border border-slate-300 bg-slate-50 px-3 text-base outline-none focus:border-brand-500 dark:border-slate-700 dark:bg-slate-950"
+              />
+              <button
+                type="submit"
+                disabled={!changed}
+                className="min-h-12 rounded-xl bg-brand-600 px-4 font-semibold text-white disabled:opacity-40"
+              >
+                Speichern
+              </button>
+            </div>
+          </form>
+        )}
+
         {ownCats.length > 0 && !moveTo && (
           <section>
             <h3 className="mb-2 text-sm font-semibold text-slate-500">Kategorie / Gang</h3>

@@ -30,7 +30,8 @@ Alexa ──"Milch, Klopapier und Bananen"──▶ Alexa-Skill (Custom, Endpoin
   werden für die Zuordnung ignoriert, bleiben aber im Anzeigenamen.
 - **Einkaufs-Modus:** Abhaken nur über den Kreis links (Tipp auf den Namen hakt nichts ab), abgehakte Artikel wandern in „Im Wagen“ (einklappbar,
   „Wagen leeren“). Über `⋯` einen Artikel *nur für diesen Einkauf* in einen anderen Laden schieben –
-  danach erscheint „Dauerhaft merken“.
+  danach erscheint „Dauerhaft merken“. Ebenfalls über `⋯`: **Name ändern** (Tippfehler, Alexa hat sich
+  verhört) – steht der neue Name im Wörterbuch, wird ein unsortierter Artikel gleich einsortiert.
 - **Eingabeleiste** unten mit Autocomplete aus dem Wörterbuch. Im Laden-Tab landen unbekannte Artikel
   direkt in diesem Laden.
 - **Schnell-Import** (📋): geteilte Liste aus der Alexa-App einfügen.
